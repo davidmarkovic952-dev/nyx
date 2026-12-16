@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { api, type Ritual } from "../api";
 import { CopyField } from "../components/CopyField";
-import { Check, Eye, Flame, Hourglass, Key, LinkIcon, WaxSeal } from "../components/Icons";
+import { Check, Eye, Flame, Hourglass, WaxSeal } from "../components/Icons";
 import { seal, strength } from "../crypto";
 
 const RITUALS: { id: Ritual; icon: ReactNode; name: string; text: string }[] = [
@@ -88,7 +88,7 @@ export function Seal() {
   return (
     <form className="card" onSubmit={submit}>
       <div className="step">
-        <span className="step-n">1</span> How should it open?
+        <span className="step-n">01</span> How should it open?
       </div>
       <div className="rituals" role="radiogroup" aria-label="How it opens">
         {RITUALS.map((r) => (
@@ -138,7 +138,7 @@ export function Seal() {
       )}
 
       <div className="step">
-        <span className="step-n">2</span> Your message
+        <span className="step-n">02</span> Your message
       </div>
       <textarea
         aria-label="Your message"
@@ -151,20 +151,20 @@ export function Seal() {
       />
 
       <div className="step">
-        <span className="step-n">3</span> Protection
+        <span className="step-n">03</span> Protection
       </div>
       <div className="locks">
         <div className="lock on">
-          <span className="lock-icon"><LinkIcon /></span>
+          <span className="lock-tag">Lock 1</span>
           <div>
-            <strong>Lock 1 · Secret link</strong>
+            <strong>Secret link</strong>
             <span>Always on. The key is in the link, never on our server.</span>
           </div>
         </div>
         <label className={`lock toggle ${doubleLock ? "on" : ""}`}>
-          <span className="lock-icon"><Key /></span>
+          <span className="lock-tag">Lock 2</span>
           <div>
-            <strong>Lock 2 · Passphrase</strong>
+            <strong>Passphrase</strong>
             <span>The reader needs the link and the passphrase.</span>
           </div>
           <input type="checkbox" checked={doubleLock} onChange={(e) => setDoubleLock(e.target.checked)} />

@@ -26,15 +26,9 @@ export const Eye = ({ size = 28 }: P) => (
   </svg>
 );
 
-export const Moon = ({ size = 34 }: P) => (
+export const Moon = ({ size = 22 }: P) => (
   <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="moon-svg">
-    <defs>
-      <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stopColor="#f3d99a" />
-        <stop offset="100%" stopColor="#c9a45c" />
-      </radialGradient>
-    </defs>
-    <path d="M26.5 5.5A15 15 0 1 0 34.5 30 12.5 12.5 0 0 1 26.5 5.5Z" fill="url(#moonGlow)" />
+    <path d="M26.5 5.5A15 15 0 1 0 34.5 30 12.5 12.5 0 0 1 26.5 5.5Z" fill="currentColor" />
   </svg>
 );
 
@@ -43,9 +37,8 @@ export const WaxSeal = ({ size = 96 }: P) => (
   <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className="wax">
     <defs>
       <radialGradient id="wax" cx="40%" cy="35%" r="70%">
-        <stop offset="0%" stopColor="#b8452e" />
-        <stop offset="70%" stopColor="#7d2318" />
-        <stop offset="100%" stopColor="#5a160f" />
+        <stop offset="0%" stopColor="#e2553a" />
+        <stop offset="100%" stopColor="#b83a22" />
       </radialGradient>
     </defs>
     <path

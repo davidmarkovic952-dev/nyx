@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api, type DropStatus } from "../api";
 import { Countdown } from "../components/Countdown";
-import { Eye, Flame, Hourglass, Key, Lock } from "../components/Icons";
+import { Eye, Flame, Hourglass, Lock } from "../components/Icons";
 import { decrypt, deriveKeys, linkKeyFrom } from "../crypto";
 
 export function Open({ id, fragment }: { id: string; fragment: string }) {
@@ -89,9 +89,9 @@ export function Open({ id, fragment }: { id: string; fragment: string }) {
       <span className="state-icon"><Lock size={32} /></span>
       <h2 className="center">A message is waiting for you.</h2>
       <div className="locks compact">
-        <div className="lock on"><span className="lock-icon"><Lock /></span><div><strong>Lock 1 · Secret link</strong><span>Unlocked with your link</span></div></div>
+        <div className="lock on"><span className="lock-tag">Lock 1</span><div><strong>Secret link</strong><span>Opened by your link</span></div></div>
         {status.has_passphrase && (
-          <div className="lock"><span className="lock-icon"><Key /></span><div><strong>Lock 2 · Passphrase</strong><span>{status.attempts_left} tries left</span></div></div>
+          <div className="lock"><span className="lock-tag">Lock 2</span><div><strong>Passphrase</strong><span>{status.attempts_left} tries left</span></div></div>
         )}
       </div>
       {status.ritual === "burn" && <p className="warn">You can read it once. After that it is deleted for everyone.</p>}

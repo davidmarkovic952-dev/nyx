@@ -1,4 +1,4 @@
-import { Moon, Shield } from "./components/Icons";
+import { Moon } from "./components/Icons";
 import { SecurityStrip } from "./components/SecurityStrip";
 import { Manage } from "./pages/Manage";
 import { Open } from "./pages/Open";
@@ -14,29 +14,41 @@ export function App() {
 
   return (
     <div className="shell">
-      <div className="aurora" aria-hidden />
       <header className="topbar">
         <a href="/" className="mark">
-          <Moon size={26} /> <span>Nyx</span>
+          <Moon /> Nyx
         </a>
         <span className="badge">
-          <Shield size={15} /> End-to-end encrypted
+          <i className="dot" /> End-to-end encrypted
         </span>
       </header>
       <main>
         {kind ? null : (
           <div className="hero">
-            <h1>Messages that wait.</h1>
-            <p>Seal a message so it opens once, on a date, or only if you go silent. Nobody but the reader can open it, not even us.</p>
+            <h1>
+              Messages
+              <br />
+              that wait.
+            </h1>
+            <p>
+              Seal a message so it opens once, on a date, or only if you go silent. Nobody but the reader can open
+              it, not even us.
+            </p>
+            <ul className="meta">
+              <li>AES-256-GCM</li>
+              <li>Two locks</li>
+              <li>Zero-knowledge</li>
+              <li>Open source</li>
+            </ul>
           </div>
         )}
         {page}
         <SecurityStrip />
       </main>
       <footer>
-        Nyx · open source ·{" "}
+        <span>Nyx · messages that wait</span>
         <a href="https://github.com/davidmarkovic952-dev/nyx" rel="noreferrer">
-          source code
+          Source on GitHub ↗
         </a>
       </footer>
     </div>
