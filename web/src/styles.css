@@ -1,0 +1,98 @@
+:root {
+  --night: #0b0a12;
+  --veil: #14121f;
+  --edge: #2a2640;
+  --ink: #e9e4d8;
+  --muted: #9a93ad;
+  --gold: #c9a45c;
+  --ember: #d9663f;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse at 50% -10%, #2b2347 0%, transparent 55%),
+    radial-gradient(ellipse at 80% 110%, #1d1630 0%, transparent 50%),
+    var(--night);
+  min-height: 100%;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+
+.shell { max-width: 680px; margin: 0 auto; padding: 48px 20px 32px; }
+
+header { text-align: center; margin-bottom: 36px; }
+.mark {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 2.4rem; letter-spacing: 0.08em; color: var(--gold); text-decoration: none;
+}
+.moon { display: inline-block; transform: translateY(-2px); }
+.tagline { margin: 6px 0 0; color: var(--muted); font-style: italic; letter-spacing: 0.04em; }
+
+h1 {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-weight: 500; font-size: 1.7rem; margin: 0 0 16px;
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+  border: 1px solid var(--edge); border-radius: 14px; padding: 28px;
+  display: flex; flex-direction: column; gap: 18px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+}
+.center { text-align: center; align-items: center; }
+.muted { color: var(--muted); margin: 0; }
+.warn { color: var(--gold); margin: 0; }
+.error { color: var(--ember); margin: 0; }
+
+.rituals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ritual {
+  display: flex; flex-direction: column; gap: 6px; text-align: left;
+  padding: 14px; border-radius: 10px; border: 1px solid var(--edge);
+  background: var(--veil); color: var(--ink); cursor: pointer; font: inherit;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.ritual:hover { transform: translateY(-1px); }
+.ritual span:last-child { color: var(--muted); font-size: 0.85rem; }
+.ritual.chosen { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.glyph { font-size: 1.5rem; color: var(--gold); }
+
+label { display: flex; flex-direction: column; gap: 8px; font-size: 0.95rem; }
+input, textarea, select {
+  font: inherit; color: var(--ink); background: var(--veil);
+  border: 1px solid var(--edge); border-radius: 8px; padding: 10px 12px;
+}
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--gold); }
+textarea { resize: vertical; }
+
+button, .ghost {
+  font: inherit; cursor: pointer; border-radius: 8px; padding: 11px 18px;
+  border: 1px solid var(--edge); background: transparent; color: var(--ink); text-decoration: none;
+}
+.primary { background: var(--gold); color: #1a1408; border-color: var(--gold); font-weight: 600; }
+.primary:disabled { opacity: 0.5; cursor: default; }
+.danger { border-color: rgba(217, 102, 63, 0.5); color: var(--ember); }
+.ghost { align-self: center; }
+
+.copy { display: flex; flex-direction: column; gap: 6px; }
+.copy-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.copy-row { display: flex; gap: 8px; }
+.copy-row input { flex: 1; font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; }
+
+.revealed {
+  white-space: pre-wrap; word-break: break-word; margin: 0; padding: 18px;
+  background: var(--veil); border: 1px solid var(--edge); border-radius: 10px;
+  font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 1.1rem; line-height: 1.6;
+}
+
+.countdown { display: flex; gap: 14px; justify-content: center; }
+.countdown div { display: flex; flex-direction: column; align-items: center; min-width: 64px; }
+.countdown span {
+  font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 2.2rem; color: var(--gold);
+}
+.countdown small { color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem; }
+
+footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+
+@media (max-width: 600px) {
+  .rituals { grid-template-columns: 1fr; }
+}
