@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { Db } from "../src/db.js";
 import { createDrop, DropError, openDrop } from "../src/drops.js";
-import { reset, setup } from "./helpers.js";
+import { ACCESS_HASH, PROOF, reset, setup } from "./helpers.js";
 
 let db: Db;
 beforeAll(async () => {
@@ -18,9 +18,11 @@ const READERS = 15;
 
 it(`${READERS} readers opening the same burn message at once: exactly one reads it`, async () => {
   for (let round = 0; round < 10; round++) {
-    const drop = await createDrop(db, { ritual: "burn", envelope: `secret-${round}`, hasPassphrase: false });
+    const drop = await createDrop(db, { ritual: "burn", envelope: `secret-${round}`, hasPassphrase: false,
+      accessHash: Buffer.from(ACCESS_HASH, "base64url"),
+    });
 
-    const results = await Promise.allSettled(Array.from({ length: READERS }, () => openDrop(db, drop.id)));
+    const results = await Promise.allSettled(Array.from({ length: READERS }, () => openDrop(db, drop.id, PROOF)));
 
     const readers = results.filter((r) => r.status === "fulfilled");
     const turnedAway = results.filter(

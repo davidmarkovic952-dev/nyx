@@ -181,3 +181,72 @@ describe("rate limiting", () => {
     await strict.close();
   });
 });
+
+describe("double lock: the access proof", () => {
+  const wrong = { "x-access-proof": "not-the-proof" };
+
+  it("hands out nothing without the proof, and a wrong proof does not burn the message", async () => {
+    const { body: drop } = await call(app, "POST", "/api/drops", { ritual: "burn", envelope });
+
+    const missing = await call(app, "POST", `/api/drops/${drop.id}/open`, undefined, { "x-access-proof": "" });
+    expect(missing.status).toBe(403);
+    expect(missing.body).not.toHaveProperty("envelope");
+
+    const bad = await call(app, "POST", `/api/drops/${drop.id}/open`, undefined, wrong);
+    expect(bad.status).toBe(403);
+    expect(bad.body.attempts_left).toBe(3);
+
+    // The real reader still gets it.
+    const good = await call(app, "POST", `/api/drops/${drop.id}/open`);
+    expect(good.status).toBe(200);
+    expect(good.body.envelope).toBe(envelope);
+  });
+
+  it("destroys the message after five wrong proofs", async () => {
+    const { body: drop } = await call(app, "POST", "/api/drops", {
+      ritual: "capsule",
+      envelope,
+      unlock_at: inHours(1),
+    });
+    await age(db, drop.id, 2);
+
+    for (let left = 4; left >= 1; left--) {
+      const res = await call(app, "POST", `/api/drops/${drop.id}/open`, undefined, wrong);
+      expect(res.body.attempts_left).toBe(left);
+    }
+    const last = await call(app, "POST", `/api/drops/${drop.id}/open`, undefined, wrong);
+    expect(last.status).toBe(410);
+    expect(last.body.error).toBe("destroyed");
+
+    expect((await call(app, "POST", `/api/drops/${drop.id}/open`)).status).toBe(404);
+    const { rowCount } = await db.query("SELECT 1 FROM drops WHERE id = $1", [drop.id]);
+    expect(rowCount).toBe(0);
+  });
+
+  it("wrong guesses while a capsule is still sealed are not counted", async () => {
+    const { body: drop } = await call(app, "POST", "/api/drops", {
+      ritual: "capsule",
+      envelope,
+      unlock_at: inHours(24),
+    });
+    for (let i = 0; i < 6; i++) {
+      expect((await call(app, "POST", `/api/drops/${drop.id}/open`, undefined, wrong)).status).toBe(423);
+    }
+    expect((await call(app, "GET", `/api/drops/${drop.id}`)).body.attempts_left).toBe(5);
+  });
+
+  it("refuses to seal a message without a proof hash", async () => {
+    const res = await call(app, "POST", "/api/drops", { ritual: "burn", envelope, access_hash: "short" });
+    expect(res.status).toBe(422);
+  });
+});
+
+describe("hardening", () => {
+  it("sends security headers on every response", async () => {
+    const res = await call(app, "GET", "/api/health");
+    expect(res.headers["content-security-policy"]).toContain("script-src 'self'");
+    expect(res.headers["x-frame-options"]).toBe("DENY");
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.headers["referrer-policy"]).toBe("no-referrer");
+  });
+});

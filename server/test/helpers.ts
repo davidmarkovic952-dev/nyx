@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app.js";
 import { type Config, loadConfig } from "../src/config.js";
@@ -17,6 +18,14 @@ export async function setup(): Promise<{ db: Db; app: FastifyInstance }> {
 
 export const reset = (db: Db) => db.query("TRUNCATE drops");
 
+/** A stand-in for the proof the browser derives from the link key + passphrase. */
+export const PROOF = Buffer.alloc(32, 7).toString("base64url");
+export const ACCESS_HASH = createHash("sha256").update(Buffer.from(PROOF, "base64url")).digest("base64url");
+
+/**
+ * Sends a request the way the web app would: new drops carry ACCESS_HASH and
+ * opening sends PROOF, unless a test passes its own values to check the gate.
+ */
 export async function call(
   app: FastifyInstance,
   method: "GET" | "POST" | "DELETE",
@@ -24,6 +33,10 @@ export async function call(
   payload?: object,
   headers: Record<string, string> = {},
 ) {
+  if (method === "POST" && url === "/api/drops" && payload && !("access_hash" in payload)) {
+    payload = { ...payload, access_hash: ACCESS_HASH };
+  }
+  if (url.endsWith("/open") && !("x-access-proof" in headers)) headers = { ...headers, "x-access-proof": PROOF };
   const res = await app.inject({ method, url, payload, headers });
   return { status: res.statusCode, body: res.body ? res.json() : undefined, headers: res.headers };
 }

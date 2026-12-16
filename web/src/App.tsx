@@ -1,4 +1,5 @@
-import { Moon } from "./components/Icons";
+import { Moon, Shield } from "./components/Icons";
+import { SecurityStrip } from "./components/SecurityStrip";
 import { Manage } from "./pages/Manage";
 import { Open } from "./pages/Open";
 import { Seal } from "./pages/Seal";
@@ -13,16 +14,30 @@ export function App() {
 
   return (
     <div className="shell">
-      <div className="stars" aria-hidden />
-      <header>
+      <div className="aurora" aria-hidden />
+      <header className="topbar">
         <a href="/" className="mark">
-          <Moon /> <span>Nyx</span>
+          <Moon size={26} /> <span>Nyx</span>
         </a>
-        <p className="tagline">Messages that wait in the dark</p>
+        <span className="badge">
+          <Shield size={15} /> End-to-end encrypted
+        </span>
       </header>
-      <main>{page}</main>
+      <main>
+        {kind ? null : (
+          <div className="hero">
+            <h1>Messages that wait.</h1>
+            <p>Seal a message so it opens once, on a date, or only if you go silent. Nobody but the reader can open it, not even us.</p>
+          </div>
+        )}
+        {page}
+        <SecurityStrip />
+      </main>
       <footer>
-        Encrypted in your browser. The server keeps only ciphertext, and the key never leaves the link.
+        Nyx · open source ·{" "}
+        <a href="https://github.com/davidmarkovic952-dev/nyx" rel="noreferrer">
+          source code
+        </a>
       </footer>
     </div>
   );

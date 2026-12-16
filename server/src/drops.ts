@@ -1,5 +1,8 @@
 import type { Db } from "./db.js";
-import { hashToken, newDropId, newManageToken, tokenMatches } from "./tokens.js";
+import { hashProof, hashToken, newDropId, newManageToken, tokenMatches } from "./tokens.js";
+
+/** Wrong access proofs allowed before a message destroys itself. */
+export const MAX_ATTEMPTS = 5;
 
 export type Ritual = "burn" | "capsule" | "vigil";
 export type State = "ready" | "sealed" | "burned";
@@ -8,6 +11,8 @@ export interface CreateInput {
   ritual: Ritual;
   envelope: string;
   hasPassphrase: boolean;
+  /** SHA-256 of the access proof, computed in the browser (32 bytes). */
+  accessHash: Buffer;
   /** burn: how long the unread message survives (hours). */
   burnTtlHours?: number;
   /** capsule: the moment it unseals. */
@@ -21,6 +26,7 @@ export class DropError extends Error {
     public statusCode: number,
     public code: string,
     message: string,
+    public extra: Record<string, unknown> = {},
   ) {
     super(message);
   }
@@ -42,11 +48,11 @@ export async function createDrop(db: Db, input: CreateInput) {
   const now = Date.now();
 
   let expiresSql: string;
-  const params: unknown[] = [id, input.ritual, input.envelope, input.hasPassphrase, hashToken(manageToken)];
+  const params: unknown[] = [id, input.ritual, input.envelope, input.hasPassphrase, hashToken(manageToken), input.accessHash];
   switch (input.ritual) {
     case "burn":
       params.push(input.burnTtlHours ?? 24 * 7);
-      expiresSql = "now() + make_interval(hours => $6)";
+      expiresSql = "now() + make_interval(hours => $7)";
       break;
     case "capsule": {
       const unlock = input.unlockAt!.getTime();
@@ -54,7 +60,7 @@ export async function createDrop(db: Db, input: CreateInput) {
       if (unlock > now + 10 * 365 * 24 * 3600_000) throw new DropError(422, "unlock_too_far", "A capsule can be sealed for at most 10 years");
       params.push(input.unlockAt);
       // Once unsealed, it stays readable for 30 days.
-      expiresSql = "$6::timestamptz + interval '30 days'";
+      expiresSql = "$7::timestamptz + interval '30 days'";
       break;
     }
     case "vigil":
@@ -65,11 +71,11 @@ export async function createDrop(db: Db, input: CreateInput) {
   }
 
   const { rows } = await db.query(
-    `INSERT INTO drops (id, ritual, envelope, has_passphrase, manage_token_hash,
+    `INSERT INTO drops (id, ritual, envelope, has_passphrase, manage_token_hash, access_hash,
                         unlock_at, vigil_interval, last_vigil_at, expires_at)
-     VALUES ($1, $2, $3, $4, $5,
-             ${input.ritual === "capsule" ? "$6" : "NULL"},
-             ${input.ritual === "vigil" ? "make_interval(hours => $6)" : "NULL"},
+     VALUES ($1, $2, $3, $4, $5, $6,
+             ${input.ritual === "capsule" ? "$7" : "NULL"},
+             ${input.ritual === "vigil" ? "make_interval(hours => $7)" : "NULL"},
              ${input.ritual === "vigil" ? "now()" : "NULL"},
              ${expiresSql})
      RETURNING id, ritual, unlock_at, expires_at`,
@@ -82,7 +88,7 @@ export async function createDrop(db: Db, input: CreateInput) {
  *  link previews and chat-app crawlers fetch URLs on their own. */
 export async function getStatus(db: Db, id: string) {
   const { rows } = await db.query(
-    `SELECT id, ritual, has_passphrase, unlock_at, expires_at, created_at,
+    `SELECT id, ritual, has_passphrase, ${MAX_ATTEMPTS} - failed_attempts AS attempts_left, unlock_at, expires_at, created_at,
             CASE WHEN ritual = 'vigil' THEN last_vigil_at + vigil_interval END AS releases_if_silent_after,
             ${STATE_SQL} AS state
        FROM drops WHERE id = $1 AND expires_at > now()`,
@@ -96,35 +102,62 @@ export async function getStatus(db: Db, id: string) {
 }
 
 /**
- * Hands out the envelope if the drop is ready.
+ * Hands out the envelope if the drop is ready AND the caller presents the
+ * access proof. Comparing SHA-256(proof) in SQL is fine: an attacker learns
+ * nothing useful from timing on a hash of a value they cannot choose the
+ * preimage for.
+ *
  * A burn message is read and destroyed in one statement: the row lock taken by
  * FOR UPDATE makes concurrent readers queue, and when the second one gets the
  * row, `opened_at IS NULL` no longer matches. Exactly one reader ever sees it.
+ * A wrong proof does NOT burn it, so a mistyped passphrase costs one attempt,
+ * not the message.
  */
-export async function openDrop(db: Db, id: string): Promise<{ envelope: string; ritual: Ritual }> {
+export async function openDrop(db: Db, id: string, proof: string | undefined): Promise<{ envelope: string; ritual: Ritual }> {
+  const proofHash = hashProof(proof);
+
   const burned = await db.query(
     `UPDATE drops d
         SET envelope = NULL, opened_at = now()
        FROM (SELECT id, envelope FROM drops
               WHERE id = $1 AND ritual = 'burn' AND opened_at IS NULL AND expires_at > now()
+                AND access_hash = $2
               FOR UPDATE) old
       WHERE d.id = old.id
      RETURNING old.envelope`,
-    [id],
+    [id, proofHash],
   );
   if (burned.rows[0]) return { envelope: burned.rows[0].envelope, ritual: "burn" };
 
   const status = await getStatus(db, id);
   if (status.state === "burned") throw new DropError(410, "burned", "This message was already read and has turned to ash");
-  if (status.state === "sealed") {
-    throw new DropError(423, "sealed", "The seal holds", );
+  if (status.state === "sealed") throw new DropError(423, "sealed", "The seal holds");
+
+  if (status.ritual !== "burn") {
+    const { rows } = await db.query(
+      `SELECT envelope FROM drops
+        WHERE id = $1 AND ritual <> 'burn' AND expires_at > now() AND access_hash = $2 AND ${STATE_SQL} = 'ready'`,
+      [id, proofHash],
+    );
+    if (rows[0]) return { envelope: rows[0].envelope, ritual: status.ritual };
   }
+
+  return failedAttempt(db, id);
+}
+
+/** Counts a wrong proof. On the last allowed attempt the message destroys itself. */
+async function failedAttempt(db: Db, id: string): Promise<never> {
   const { rows } = await db.query(
-    `SELECT envelope FROM drops WHERE id = $1 AND ritual <> 'burn' AND expires_at > now() AND ${STATE_SQL} = 'ready'`,
+    "UPDATE drops SET failed_attempts = failed_attempts + 1 WHERE id = $1 RETURNING failed_attempts",
     [id],
   );
-  if (!rows[0]) throw new DropError(423, "sealed", "The seal holds");
-  return { envelope: rows[0].envelope, ritual: status.ritual };
+  if (!rows[0]) throw new DropError(404, "not_found", "Nothing waits here");
+  const left = MAX_ATTEMPTS - rows[0].failed_attempts;
+  if (left <= 0) {
+    await db.query("DELETE FROM drops WHERE id = $1", [id]);
+    throw new DropError(410, "destroyed", "Too many wrong keys. The message destroyed itself");
+  }
+  throw new DropError(403, "wrong_key", "The key does not fit", { attempts_left: left });
 }
 
 async function requireToken(db: Db, id: string, token: string | undefined) {

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { ApiError, api, type DropStatus } from "../api";
 import { Countdown } from "../components/Countdown";
-import { Eye, Flame, Hourglass } from "../components/Icons";
-import { needsPassphrase, unseal } from "../crypto";
+import { Eye, Flame, Hourglass, Key, Lock } from "../components/Icons";
+import { decrypt, deriveKeys, linkKeyFrom } from "../crypto";
 
 export function Open({ id, fragment }: { id: string; fragment: string }) {
   const [status, setStatus] = useState<DropStatus | null>(null);
   const [missing, setMissing] = useState(false);
+  const [destroyed, setDestroyed] = useState(false);
   const [passphrase, setPassphrase] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -16,78 +17,95 @@ export function Open({ id, fragment }: { id: string; fragment: string }) {
     api.status(id).then(setStatus, () => setMissing(true));
   }, [id]);
 
-  async function breakSeal() {
+  async function unlock(e: React.FormEvent) {
+    e.preventDefault();
+    if (!status) return;
     setError("");
     setBusy(true);
     try {
-      const { envelope } = await api.open(id);
-      try {
-        setMessage(await unseal(envelope, fragment, passphrase || undefined));
-      } catch {
-        setError(
-          status?.ritual === "burn"
-            ? "The seal broke, but the key did not fit. The message is gone."
-            : "The key does not fit. Check the link or the passphrase.",
-        );
-      }
-      if (status?.ritual === "burn") setStatus({ ...status, state: "burned" });
+      const keys = await deriveKeys(linkKeyFrom(fragment), status.has_passphrase ? passphrase : undefined);
+      // The server checks the proof first. A wrong passphrase costs one attempt,
+      // never the message itself.
+      const { envelope } = await api.open(id, keys.proof);
+      setMessage(await decrypt(envelope, keys.key));
+      if (status.ritual === "burn") setStatus({ ...status, state: "burned" });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 410) setStatus((s) => (s ? { ...s, state: "burned" } : s));
+      if (err instanceof ApiError && err.code === "wrong_key") {
+        const left = Number(err.data.attempts_left);
+        setStatus({ ...status, attempts_left: left });
+        setError(
+          status.has_passphrase
+            ? `Wrong passphrase. ${left} ${left === 1 ? "try" : "tries"} left before the message destroys itself.`
+            : "This link is damaged. Ask the sender for the full link.",
+        );
+      } else if (err instanceof ApiError && err.code === "destroyed") setDestroyed(true);
+      else if (err instanceof ApiError && err.status === 410) setStatus({ ...status, state: "burned" });
       else setError(err instanceof Error ? err.message : "Could not open");
     } finally {
       setBusy(false);
     }
   }
 
-  if (missing) return <Notice title="Nothing waits here." text="It was never sealed, or it has faded." />;
-  if (!status) return <p className="muted center">Listening…</p>;
+  if (destroyed)
+    return <Notice icon={<Lock size={36} />} title="Destroyed." text="Too many wrong passphrases. The message deleted itself to stay safe." />;
+  if (missing) return <Notice title="Nothing here." text="This message never existed, or it has expired." />;
+  if (!status) return <p className="muted center">Loading…</p>;
 
   if (message !== null) {
     return (
       <section className="card">
-        <h1>The seal is broken.</h1>
+        <div className="opened-head">
+          <h2>Message unlocked</h2>
+          {status.ritual === "burn" && <span className="pill danger-pill">Deleted from server</span>}
+        </div>
         <div className="letter">
           <pre className="revealed">{message}</pre>
         </div>
-        {status.ritual === "burn" && <p className="muted">This message has turned to ash. Refreshing will not bring it back.</p>}
+        {status.ritual === "burn" && (
+          <p className="hint">This was the only copy. Refreshing the page will not bring it back.</p>
+        )}
       </section>
     );
   }
 
   if (status.state === "burned")
-    return <Notice icon={<Flame size={40} />} title="Ash." text="Someone has already read this message. It is gone." />;
+    return <Notice icon={<Flame size={36} />} title="Already read." text="Someone opened this message before you. It no longer exists." />;
 
   if (status.state === "sealed") {
     return status.ritual === "capsule" ? (
       <section className="card center">
-        <span className="state-icon"><Hourglass size={40} /></span>
-        <h1>Not yet.</h1>
-        <p className="muted">This capsule opens in</p>
+        <span className="state-icon"><Hourglass size={36} /></span>
+        <h2>Not yet.</h2>
+        <p className="muted">This time capsule unlocks in</p>
         <Countdown until={status.unlock_at!} onDone={() => setStatus({ ...status, state: "ready" })} />
       </section>
     ) : (
-      <Notice icon={<Eye size={40} />} title="The keeper still keeps watch." text="This message opens only if its keeper falls silent." />
+      <Notice icon={<Eye size={36} />} title="Still locked." text="This message opens only if its sender stops checking in." />
     );
   }
 
   return (
-    <section className="card">
-      <h1>A message waits for you.</h1>
-      {status.ritual === "burn" && <p className="warn">It can be read once. When you open it, it disappears for everyone.</p>}
-      {status.ritual === "burn" && status.has_passphrase && (
-        <p className="muted">Check the passphrase carefully: a wrong one still breaks the seal.</p>
-      )}
-      {(status.has_passphrase || needsPassphrase(fragment)) && (
+    <form className="card" onSubmit={unlock}>
+      <span className="state-icon"><Lock size={32} /></span>
+      <h2 className="center">A message is waiting for you.</h2>
+      <div className="locks compact">
+        <div className="lock on"><span className="lock-icon"><Lock /></span><div><strong>Lock 1 · Secret link</strong><span>Unlocked with your link</span></div></div>
+        {status.has_passphrase && (
+          <div className="lock"><span className="lock-icon"><Key /></span><div><strong>Lock 2 · Passphrase</strong><span>{status.attempts_left} tries left</span></div></div>
+        )}
+      </div>
+      {status.ritual === "burn" && <p className="warn">You can read it once. After that it is deleted for everyone.</p>}
+      {status.has_passphrase && (
         <label>
           Passphrase
-          <input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
+          <input type="password" autoFocus value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
         </label>
       )}
       {error && <p className="error">{error}</p>}
-      <button className="primary" onClick={breakSeal} disabled={busy || (status.has_passphrase && !passphrase)}>
-        {busy ? "Breaking the seal…" : "Break the seal"}
+      <button className="primary" disabled={busy || (status.has_passphrase && !passphrase)}>
+        {busy ? "Unlocking…" : "Unlock message"}
       </button>
-    </section>
+    </form>
   );
 }
 
@@ -95,10 +113,10 @@ function Notice({ title, text, icon }: { title: string; text: string; icon?: Rea
   return (
     <section className="card center">
       {icon && <span className="state-icon">{icon}</span>}
-      <h1>{title}</h1>
+      <h2>{title}</h2>
       <p className="muted">{text}</p>
       <a className="ghost" href="/">
-        Seal your own
+        Send your own message
       </a>
     </section>
   );

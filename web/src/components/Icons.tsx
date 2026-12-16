@@ -56,3 +56,40 @@ export const WaxSeal = ({ size = 96 }: P) => (
     <path d="M57 35.5A15.5 15.5 0 1 0 62 60 13 13 0 0 1 57 35.5Z" fill="#f0b29d" fillOpacity=".55" />
   </svg>
 );
+
+const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+export const Shield = ({ size = 18 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+    <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z" />
+    <path d="m8.8 12 2.3 2.3 4.3-4.6" />
+  </svg>
+);
+
+export const Lock = ({ size = 18 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+    <rect x="4.5" y="10.5" width="15" height="10" rx="2.2" />
+    <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" />
+    <path d="M12 14.5v2.2" />
+  </svg>
+);
+
+export const Key = ({ size = 18 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+    <circle cx="8" cy="15" r="4" />
+    <path d="m10.9 12.1 8.6-8.6M16.5 6.5l2.5 2.5M14 9l2 2" />
+  </svg>
+);
+
+export const LinkIcon = ({ size = 18 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...line} aria-hidden>
+    <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6" />
+    <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
+  </svg>
+);
+
+export const Check = ({ size = 16 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" {...line} strokeWidth={2} aria-hidden>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);
