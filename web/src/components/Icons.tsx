@@ -37,16 +37,16 @@ export const WaxSeal = ({ size = 96 }: P) => (
   <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className="wax">
     <defs>
       <radialGradient id="wax" cx="40%" cy="35%" r="70%">
-        <stop offset="0%" stopColor="#e2553a" />
-        <stop offset="100%" stopColor="#b83a22" />
+        <stop offset="0%" stopColor="#f4f4f5" />
+        <stop offset="100%" stopColor="#9d9da3" />
       </radialGradient>
     </defs>
     <path
       d="M50 6c6 0 8 5 13 6s10-2 13 3-1 9 1 14 7 7 6 13-6 6-7 11 3 10-1 14-9 1-14 4-5 9-11 10-9-4-14-5-10 3-14-1-1-9-4-14-8-6-8-12 5-8 5-13-4-10 1-14 9 0 14-2 6-8 12-8Z"
       fill="url(#wax)"
     />
-    <circle cx="50" cy="50" r="26" fill="none" stroke="#e9a48f" strokeOpacity=".35" strokeWidth="1.5" />
-    <path d="M57 35.5A15.5 15.5 0 1 0 62 60 13 13 0 0 1 57 35.5Z" fill="#f0b29d" fillOpacity=".55" />
+    <circle cx="50" cy="50" r="26" fill="none" stroke="#0b0b0c" strokeOpacity=".18" strokeWidth="1.5" />
+    <path d="M57 35.5A15.5 15.5 0 1 0 62 60 13 13 0 0 1 57 35.5Z" fill="#0b0b0c" fillOpacity=".55" />
   </svg>
 );
 

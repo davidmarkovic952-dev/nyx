@@ -1,4 +1,4 @@
-import { Moon } from "./components/Icons";
+import { Moon, Shield } from "./components/Icons";
 import { SecurityStrip } from "./components/SecurityStrip";
 import { Manage } from "./pages/Manage";
 import { Open } from "./pages/Open";
@@ -25,11 +25,10 @@ export function App() {
       <main>
         {kind ? null : (
           <div className="hero">
-            <h1>
-              Messages
-              <br />
-              that wait.
-            </h1>
+            <span className="ring">
+              <span className="state-icon"><Shield size={26} /></span>
+            </span>
+            <h1>Messages that wait.</h1>
             <p>
               Seal a message so it opens once, on a date, or only if you go silent. Nobody but the reader can open
               it, not even us.
@@ -38,7 +37,6 @@ export function App() {
               <li>AES-256-GCM</li>
               <li>Two locks</li>
               <li>Zero-knowledge</li>
-              <li>Open source</li>
             </ul>
           </div>
         )}
