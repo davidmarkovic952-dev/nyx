@@ -54,10 +54,7 @@ export function Open({ id, fragment }: { id: string; fragment: string }) {
   if (message !== null) {
     return (
       <section className="card">
-        <div className="opened-head">
-          <h2>Message unlocked</h2>
-          {status.ritual === "burn" && <span className="pill danger-pill">Deleted from server</span>}
-        </div>
+        <h2>Message unlocked</h2>
         <div className="letter">
           <pre className="revealed">{message}</pre>
         </div>

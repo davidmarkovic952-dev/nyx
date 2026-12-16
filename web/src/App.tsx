@@ -1,4 +1,4 @@
-import { Moon, Shield } from "./components/Icons";
+import { Lock, Moon, Shield } from "./components/Icons";
 import { SecurityStrip } from "./components/SecurityStrip";
 import { Manage } from "./pages/Manage";
 import { Open } from "./pages/Open";
@@ -18,9 +18,9 @@ export function App() {
         <a href="/" className="mark">
           <Moon /> Nyx
         </a>
-        <span className="badge">
-          <i className="dot" /> End-to-end encrypted
-        </span>
+        <a className="toplink" href="https://github.com/davidmarkovic952-dev/nyx" rel="noreferrer">
+          GitHub
+        </a>
       </header>
       <main>
         {kind ? null : (
@@ -41,6 +41,9 @@ export function App() {
           </div>
         )}
         {page}
+        <p className="e2e">
+          <Lock size={12} /> Your messages are end-to-end encrypted. Not even Nyx can read them.
+        </p>
         <SecurityStrip />
       </main>
       <footer>

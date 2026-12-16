@@ -1,4 +1,4 @@
-// Hand-drawn style line icons, one per ritual. Stroke uses currentColor.
+// Line icons. Stroke uses currentColor.
 type P = { size?: number };
 
 export const Flame = ({ size = 28 }: P) => (

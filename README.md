@@ -1,4 +1,4 @@
-# Nyx 🌙
+# Nyx
 
 [![CI](https://github.com/davidmarkovic952-dev/nyx/actions/workflows/ci.yml/badge.svg)](https://github.com/davidmarkovic952-dev/nyx/actions/workflows/ci.yml)
 
