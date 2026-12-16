@@ -1,3 +1,4 @@
+import { Moon } from "./components/Icons";
 import { Manage } from "./pages/Manage";
 import { Open } from "./pages/Open";
 import { Seal } from "./pages/Seal";
@@ -12,9 +13,10 @@ export function App() {
 
   return (
     <div className="shell">
+      <div className="stars" aria-hidden />
       <header>
         <a href="/" className="mark">
-          <span className="moon">☾</span> Nyx
+          <Moon /> <span>Nyx</span>
         </a>
         <p className="tagline">Messages that wait in the dark</p>
       </header>

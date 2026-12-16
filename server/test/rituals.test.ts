@@ -169,3 +169,15 @@ describe("purge", () => {
     expect(rows.map((r) => r.id)).toEqual([keep.id]);
   });
 });
+
+describe("rate limiting", () => {
+  it("limits the API per client", async () => {
+    const { buildApp } = await import("../src/app.js");
+    const { loadConfig } = await import("../src/config.js");
+    const strict = await buildApp(db, loadConfig({ RATE_LIMIT_PER_MINUTE: "3" }));
+    const codes = [];
+    for (let i = 0; i < 5; i++) codes.push((await strict.inject({ method: "GET", url: "/api/health" })).statusCode);
+    expect(codes).toEqual([200, 200, 200, 429, 429]);
+    await strict.close();
+  });
+});

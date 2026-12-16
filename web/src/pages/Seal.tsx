@@ -1,12 +1,14 @@
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { api, type Ritual } from "../api";
 import { CopyField } from "../components/CopyField";
+import { Eye, Flame, Hourglass, WaxSeal } from "../components/Icons";
 import { seal } from "../crypto";
 
-const RITUALS: { id: Ritual; glyph: string; name: string; text: string }[] = [
-  { id: "burn", glyph: "🜂", name: "Burn after reading", text: "Opens once. Then it is ash." },
-  { id: "capsule", glyph: "⧗", name: "Time capsule", text: "Stays sealed until the hour you choose." },
-  { id: "vigil", glyph: "☾", name: "Vigil", text: "Opens only if you stop checking in." },
+const RITUALS: { id: Ritual; icon: ReactNode; name: string; text: string }[] = [
+  { id: "burn", icon: <Flame />, name: "Burn after reading", text: "Opens once. Then it is ash." },
+  { id: "capsule", icon: <Hourglass />, name: "Time capsule", text: "Stays sealed until the hour you choose." },
+  { id: "vigil", icon: <Eye />, name: "Vigil", text: "Opens only if you stop checking in." },
 ];
 
 export function Seal() {
@@ -46,7 +48,8 @@ export function Seal() {
 
   if (result) {
     return (
-      <section className="card">
+      <section className="card sealed">
+        <WaxSeal />
         <h1>Sealed.</h1>
         <p className="muted">Send this link to the one it is meant for. Whoever holds it holds the key.</p>
         <CopyField label="Reader's link" value={result.read} />
@@ -74,7 +77,7 @@ export function Seal() {
             className={`ritual ${ritual === r.id ? "chosen" : ""}`}
             onClick={() => setRitual(r.id)}
           >
-            <span className="glyph">{r.glyph}</span>
+            <span className="glyph">{r.icon}</span>
             <strong>{r.name}</strong>
             <span>{r.text}</span>
           </button>

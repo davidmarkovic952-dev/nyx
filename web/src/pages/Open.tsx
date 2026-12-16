@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, api, type DropStatus } from "../api";
 import { Countdown } from "../components/Countdown";
+import { Eye, Flame, Hourglass } from "../components/Icons";
 import { needsPassphrase, unseal } from "../crypto";
 
 export function Open({ id, fragment }: { id: string; fragment: string }) {
@@ -45,23 +46,27 @@ export function Open({ id, fragment }: { id: string; fragment: string }) {
     return (
       <section className="card">
         <h1>The seal is broken.</h1>
-        <pre className="revealed">{message}</pre>
+        <div className="letter">
+          <pre className="revealed">{message}</pre>
+        </div>
         {status.ritual === "burn" && <p className="muted">This message has turned to ash. Refreshing will not bring it back.</p>}
       </section>
     );
   }
 
-  if (status.state === "burned") return <Notice title="Ash." text="Someone has already read this message. It is gone." />;
+  if (status.state === "burned")
+    return <Notice icon={<Flame size={40} />} title="Ash." text="Someone has already read this message. It is gone." />;
 
   if (status.state === "sealed") {
     return status.ritual === "capsule" ? (
       <section className="card center">
-        <h1>⧗ Not yet.</h1>
+        <span className="state-icon"><Hourglass size={40} /></span>
+        <h1>Not yet.</h1>
         <p className="muted">This capsule opens in</p>
         <Countdown until={status.unlock_at!} onDone={() => setStatus({ ...status, state: "ready" })} />
       </section>
     ) : (
-      <Notice title="☾ The keeper still keeps watch." text="This message opens only if its keeper falls silent." />
+      <Notice icon={<Eye size={40} />} title="The keeper still keeps watch." text="This message opens only if its keeper falls silent." />
     );
   }
 
@@ -86,9 +91,10 @@ export function Open({ id, fragment }: { id: string; fragment: string }) {
   );
 }
 
-function Notice({ title, text }: { title: string; text: string }) {
+function Notice({ title, text, icon }: { title: string; text: string; icon?: React.ReactNode }) {
   return (
     <section className="card center">
+      {icon && <span className="state-icon">{icon}</span>}
       <h1>{title}</h1>
       <p className="muted">{text}</p>
       <a className="ghost" href="/">

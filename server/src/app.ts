@@ -44,7 +44,13 @@ export async function buildApp(db: Db, cfg: Config, opts: { logger?: boolean } =
     bodyLimit: 200_000,
   });
 
-  await app.register(rateLimit, { max: cfg.RATE_LIMIT_PER_MINUTE, timeWindow: "1 minute" });
+  // Only the API is rate limited. Static files (the app shell, fonts) are not,
+  // or a single page load with its assets would eat the whole budget.
+  await app.register(rateLimit, {
+    max: cfg.RATE_LIMIT_PER_MINUTE,
+    timeWindow: "1 minute",
+    allowList: (req) => !req.url.startsWith("/api/"),
+  });
 
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof z.ZodError) return reply.code(422).send({ error: "invalid_request", issues: err.issues });
